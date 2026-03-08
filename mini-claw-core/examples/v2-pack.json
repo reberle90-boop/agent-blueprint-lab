@@ -1,0 +1,20 @@
+{
+  "version": "v2",
+  "agents": [
+    { "id": "main", "role": "Main Agent", "enabled": true },
+    { "id": "control", "role": "Control Plane", "enabled": true },
+    { "id": "build", "role": "Builder", "enabled": true },
+    { "id": "verify", "role": "Verifier", "enabled": true },
+    { "id": "ops", "role": "Ops Sentinel", "enabled": true }
+  ],
+  "routes": [
+    { "name": "human-to-control", "sender": "human-mobile", "targetAgent": "control", "priority": 100 },
+    { "name": "control-to-build", "sender": "control", "matchType": "implementation", "targetAgent": "build", "priority": 100 },
+    { "name": "build-to-verify", "sender": "build", "matchType": "verification", "targetAgent": "verify", "priority": 100 },
+    { "name": "scheduler-to-ops", "sender": "scheduler", "matchType": "ops_check", "targetAgent": "ops", "priority": 90 }
+  ],
+  "policies": {
+    "requireEvidenceOnTerminal": true,
+    "maxRepeatedFailureClass": 3
+  }
+}

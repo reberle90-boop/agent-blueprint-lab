@@ -1,0 +1,100 @@
+{
+  // Draft only. Review before applying.
+  // Goal: richer event routing + Discord mobile overview.
+
+  "agents": {
+    "defaults": {
+      "model": { "primary": "vllm/MiniMaxAI/MiniMax-M2.5" },
+      "maxConcurrent": 4,
+      "subagents": { "maxConcurrent": 8 }
+    },
+    "list": [
+      {
+        "id": "main",
+        "default": true,
+        "name": "Main Agent",
+        "workspace": "/home/richard/.openclaw/workspace"
+      },
+      {
+        "id": "control",
+        "name": "Control Plane",
+        "workspace": "/home/richard/.openclaw/workspace-control",
+        "model": { "primary": "vllm/MiniMaxAI/MiniMax-M2.5" },
+        "skills": ["session-logs", "tmux"]
+      },
+      {
+        "id": "ops",
+        "name": "Ops Sentinel",
+        "workspace": "/home/richard/.openclaw/workspace-ops",
+        "model": { "primary": "vllm/MiniMaxAI/MiniMax-M2.5" },
+        "skills": ["healthcheck", "session-logs", "tmux"]
+      },
+      {
+        "id": "build",
+        "name": "Builder",
+        "workspace": "/home/richard/.openclaw/workspace-build",
+        "model": { "primary": "vllm/MiniMaxAI/MiniMax-M2.5" },
+        "skills": ["coding-agent", "github", "session-logs"]
+      },
+      {
+        "id": "verify",
+        "name": "Verifier",
+        "workspace": "/home/richard/.openclaw/workspace-verify",
+        "model": { "primary": "vllm/MiniMaxAI/MiniMax-M2.5" },
+        "skills": ["github", "session-logs"]
+      }
+    ]
+  },
+
+  "bindings": [
+    // Control ingress via dedicated Discord account
+    { "agentId": "control", "match": { "channel": "discord", "accountId": "control" } },
+    // Optional dedicated ops account
+    { "agentId": "ops", "match": { "channel": "discord", "accountId": "ops" } },
+    // Optional dedicated verify account
+    { "agentId": "verify", "match": { "channel": "discord", "accountId": "verify" } }
+  ],
+
+  "channels": {
+    "discord": {
+      "groupPolicy": "allowlist",
+      "accounts": {
+        // Required env vars:
+        // DISCORD_BOT_TOKEN_CONTROL, DISCORD_BOT_TOKEN_OPS, DISCORD_BOT_TOKEN_VERIFY
+        "control": {
+          "token": "${DISCORD_BOT_TOKEN_CONTROL}",
+          "guilds": {
+            "YOUR_GUILD_ID": {
+              "channels": {
+                // command/control input channel
+                "YOUR_CONTROL_CHANNEL_ID": { "allow": true, "requireMention": false },
+                // mobile digest output channel
+                "YOUR_MOBILE_OVERVIEW_CHANNEL_ID": { "allow": true, "requireMention": false }
+              }
+            }
+          }
+        },
+        "ops": {
+          "token": "${DISCORD_BOT_TOKEN_OPS}",
+          "guilds": {
+            "YOUR_GUILD_ID": {
+              "channels": {
+                "YOUR_OPS_ALERTS_CHANNEL_ID": { "allow": true, "requireMention": false }
+              }
+            }
+          }
+        },
+        "verify": {
+          "token": "${DISCORD_BOT_TOKEN_VERIFY}",
+          "guilds": {
+            "YOUR_GUILD_ID": {
+              "channels": {
+                "YOUR_VERIFY_REPORTS_CHANNEL_ID": { "allow": true, "requireMention": false }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

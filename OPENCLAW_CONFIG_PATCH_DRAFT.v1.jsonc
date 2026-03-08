@@ -1,0 +1,65 @@
+{
+  // Draft only. Do NOT apply blindly to live config.
+  // Intended merge target: ~/.openclaw/openclaw.json
+  "agents": {
+    "defaults": {
+      "model": {
+        "primary": "vllm/MiniMaxAI/MiniMax-M2.5"
+      },
+      "maxConcurrent": 4,
+      "subagents": {
+        "maxConcurrent": 8
+      }
+    },
+    "list": [
+      {
+        "id": "main",
+        "name": "Main Agent",
+        "workspace": "/home/richard/.openclaw/workspace"
+      },
+      {
+        "id": "ops",
+        "name": "Ops Sentinel",
+        "workspace": "/home/richard/.openclaw/workspace-ops",
+        "model": {
+          "primary": "vllm/MiniMaxAI/MiniMax-M2.5"
+        },
+        "skills": ["healthcheck", "session-logs", "tmux"]
+      },
+      {
+        "id": "build",
+        "name": "Builder",
+        "workspace": "/home/richard/.openclaw/workspace-build",
+        "model": {
+          "primary": "vllm/MiniMaxAI/MiniMax-M2.5"
+        },
+        "skills": ["coding-agent", "github", "session-logs"]
+      },
+      {
+        "id": "verify",
+        "name": "Verifier",
+        "workspace": "/home/richard/.openclaw/workspace-verify",
+        "model": {
+          "primary": "vllm/MiniMaxAI/MiniMax-M2.5"
+        },
+        "skills": ["session-logs", "github"]
+      }
+    ]
+  },
+  "bindings": [
+    // Phase 1: keep empty (manual + cron only)
+    // Phase 2 examples:
+    // {
+    //   "agentId": "ops",
+    //   "match": { "channel": "discord", "accountId": "ops" }
+    // },
+    // {
+    //   "agentId": "build",
+    //   "match": { "channel": "discord", "accountId": "build" }
+    // },
+    // {
+    //   "agentId": "verify",
+    //   "match": { "channel": "discord", "accountId": "verify" }
+    // }
+  ]
+}

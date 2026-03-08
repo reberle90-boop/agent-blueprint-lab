@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mini-claw/run-record.schema.json",
+  "type": "object",
+  "required": ["runId", "workItemId", "ownerAgent", "state", "triggerSource", "intent", "evidence", "startedAt"],
+  "properties": {
+    "runId": { "type": "string" },
+    "workItemId": { "type": "string" },
+    "ownerAgent": { "type": "string" },
+    "state": {
+      "enum": [
+        "queued",
+        "triaged",
+        "dispatched",
+        "running",
+        "build_done",
+        "blocked",
+        "awaiting_verify",
+        "verify_done",
+        "archived",
+        "done",
+        "failed",
+        "escalated"
+      ]
+    },
+    "triggerSource": { "enum": ["human", "cron", "event", "manual"] },
+    "intent": { "type": "string" },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "ref"],
+        "properties": {
+          "kind": { "enum": ["log", "file", "metric", "command"] },
+          "ref": { "type": "string" },
+          "note": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "failureClass": { "type": "string" },
+    "verdict": { "enum": ["pass", "partial", "fail"] },
+    "startedAt": { "type": "string", "format": "date-time" },
+    "endedAt": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": false
+}

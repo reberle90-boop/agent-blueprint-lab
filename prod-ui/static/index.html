@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OpenClaw Prod UI</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>OpenClaw Prod UI</h1>
+      <div id="meta"></div>
+      <input id="apiToken" type="password" placeholder="API token (optional)" style="max-width:220px" />
+      <button id="refresh">Refresh</button>
+    </header>
+    <main>
+      <section>
+        <h2>Process Flow (Big Picture)</h2>
+        <pre id="flow"></pre>
+      </section>
+      <section>
+        <h2>Governance / Routing</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+          <button id="pauseOn">Pause Dispatch</button>
+          <button id="pauseOff">Resume Dispatch</button>
+          <button id="manualOn">Manual Approval ON</button>
+          <button id="manualOff">Manual Approval OFF</button>
+        </div>
+        <pre id="governance"></pre>
+      </section>
+      <section>
+        <h2>
+          Health Panel
+          <span id="healthOverallBadge" class="status-badge status-neutral">overall</span>
+          <span id="healthInfraBadge" class="status-badge status-neutral">infra</span>
+          <span id="healthContentionBadge" class="status-badge status-neutral">contention</span>
+        </h2>
+        <pre id="health"></pre>
+      </section>
+      <section>
+        <h2>Session Locks / Queue</h2>
+        <pre id="sessionQueue"></pre>
+      </section>
+      <section>
+        <h2>Correlation</h2>
+        <pre id="correlation"></pre>
+      </section>
+      <section>
+        <h2>Parallelity / Throughput Tuning</h2>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(180px,1fr));gap:8px">
+          <label>Profile
+            <select id="tpProfile"><option>safe</option><option selected>balanced</option><option>turbo</option></select>
+          </label>
+          <label>Global Parallel <input id="tpGlobal" type="number" min="1" value="8" /></label>
+          <label>Triage Parallel <input id="tpTriage" type="number" min="1" value="2" /></label>
+          <label>Control Parallel <input id="tpControl" type="number" min="1" value="2" /></label>
+          <label>Build Parallel <input id="tpBuild" type="number" min="1" value="1" /></label>
+          <label>Verify Parallel <input id="tpVerify" type="number" min="1" value="2" /></label>
+          <label>Ops Parallel <input id="tpOps" type="number" min="1" value="2" /></label>
+          <label>Archivist Parallel <input id="tpArchivist" type="number" min="1" value="2" /></label>
+          <label>Replay Timeout (s) <input id="tpReplayTimeout" type="number" min="30" value="600" /></label>
+          <label>Replay Max Retries <input id="tpReplayRetries" type="number" min="0" value="2" /></label>
+          <label>Retry Backoff (ms) <input id="tpRetryBackoff" type="number" min="1" value="2000" /></label>
+          <label>Retry Max Backoff (ms) <input id="tpRetryMaxBackoff" type="number" min="1" value="30000" /></label>
+          <label>Retry Jitter (ms) <input id="tpRetryJitter" type="number" min="0" value="300" /></label>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          <button id="saveTuning">Save Tuning</button>
+          <button id="loadTuning">Reload Tuning</button>
+        </div>
+        <pre id="tuningOut"></pre>
+      </section>
+      <section>
+        <h2>Prompt / Event Preview</h2>
+        <input id="previewEventType" style="width:100%" placeholder="intake.requested" />
+        <input id="previewRunId" style="width:100%;margin-top:6px" placeholder="run_..." />
+        <input id="previewSender" style="width:100%;margin-top:6px" placeholder="user-ui" />
+        <input id="previewCorrId" style="width:100%;margin-top:6px" placeholder="corr_... (optional)" />
+        <textarea id="previewPayload" rows="6" style="width:100%;margin-top:6px;font-family:monospace" placeholder='{"intent":"..." }'></textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          <button id="makePreview">Build Preview</button>
+        </div>
+        <pre id="previewOut"></pre>
+      </section>
+      <section>
+        <h2>Recent Events</h2>
+        <pre id="events"></pre>
+      </section>
+      <section>
+        <h2>Control Plane</h2>
+        <label>Agent:
+          <select id="agentSel">
+            <option>control</option><option>triage</option><option>ops</option><option>archivist</option><option>main</option>
+          </select>
+        </label>
+        <input id="actionCorrId" style="width:100%;margin-top:6px" placeholder="correlation id (optional, auto-generated if empty)" />
+        <textarea id="agentMsg" rows="5" style="width:100%" placeholder="Auftrag an Agent..."></textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          <button id="sendAgent">Send To Agent</button>
+          <button id="seedUsecases">Seed Usecases</button>
+          <button id="runReplay">Run Replay</button>
+          <button id="repoStatus">Repo Status</button>
+        </div>
+      </section>
+      <section>
+        <h2>Task Queue</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+          <input id="approveTaskId" style="min-width:260px" placeholder="task id for approve/reject" />
+          <button id="approveTask">Approve</button>
+          <button id="rejectTask">Reject</button>
+        </div>
+        <pre id="tasks"></pre>
+      </section>
+      <section>
+        <h2>Files (within repo root)</h2>
+        <input id="dirPath" style="width:100%" placeholder="/home/richard/gb10-llm-stack" />
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          <button id="listDir">List Dir</button>
+        </div>
+        <pre id="files"></pre>
+      </section>
+      <section>
+        <h2>File Editor</h2>
+        <input id="filePath" style="width:100%" placeholder="/home/richard/gb10-llm-stack/..." />
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          <button id="loadFile">Load</button>
+          <button id="saveFile">Save</button>
+        </div>
+        <textarea id="fileContent" rows="14" style="width:100%;margin-top:8px;font-family:monospace"></textarea>
+      </section>
+      <section>
+        <h2>vLLM</h2>
+        <pre id="vllm"></pre>
+      </section>
+      <section>
+        <h2>GPU Spark-A</h2>
+        <pre id="gpuA"></pre>
+      </section>
+      <section>
+        <h2>GPU Spark-B</h2>
+        <pre id="gpuB"></pre>
+      </section>
+      <section>
+        <h2>OpenClaw Agents</h2>
+        <pre id="agents"></pre>
+      </section>
+      <section>
+        <h2>OpenClaw Channels</h2>
+        <pre id="channels"></pre>
+      </section>
+      <section>
+        <h2>vLLM Metrics Sample</h2>
+        <pre id="metrics"></pre>
+      </section>
+    </main>
+    <script src="/app.js"></script>
+  </body>
+  </html>

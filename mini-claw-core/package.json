@@ -1,0 +1,27 @@
+{
+  "name": "mini-claw-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "demo": "node --loader ts-node/esm scripts/simulate.ts",
+    "demo:parallel": "node --loader ts-node/esm scripts/simulate-parallel.ts",
+    "report:v2": "node --loader ts-node/esm scripts/v2-dry-run-report.ts ../OPENCLAW_PATCH_DRAFT_V2.jsonc",
+    "demo:v3": "node --loader ts-node/esm scripts/simulate-v3-fanout.ts",
+    "demo:orchestrator": "node --loader ts-node/esm scripts/simulate-orchestrator.ts",
+    "report:v3": "node --loader ts-node/esm scripts/v3-dry-run-report.ts ../OPENCLAW_PATCH_DRAFT_V3.jsonc",
+    "seed:load": "node --loader ts-node/esm scripts/seed-load-events.ts",
+    "bridge:replay": "node --loader ts-node/esm scripts/bridge-replay.ts",
+    "status:reflect": "node --loader ts-node/esm scripts/status-reflect.ts",
+    "seed:usecases": "node --loader ts-node/esm scripts/seed-mini-usecases.ts",
+    "bench:throughput": "node --loader ts-node/esm scripts/benchmark-throughput.ts"
+  },
+  "dependencies": {
+    "json5": "^2.2.3"
+  },
+  "devDependencies": {
+    "ts-node": "^10.9.2",
+    "typescript": "^5.6.3"
+  }
+}

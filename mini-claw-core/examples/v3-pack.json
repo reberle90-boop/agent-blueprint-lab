@@ -1,0 +1,37 @@
+{
+  "version": "v3",
+  "agents": [
+    { "id": "main", "role": "Main Agent", "enabled": true },
+    { "id": "triage", "role": "Triage", "enabled": true },
+    { "id": "control", "role": "Control Plane", "enabled": true },
+    { "id": "build", "role": "Builder", "enabled": true },
+    { "id": "verify", "role": "Verifier", "enabled": true },
+    { "id": "ops", "role": "Ops Sentinel", "enabled": true },
+    { "id": "archivist", "role": "Archivist", "enabled": true }
+  ],
+  "routes": [
+    { "name": "human-to-triage", "sender": "human-mobile", "targetAgent": "triage", "priority": 120 },
+    { "name": "event-to-triage", "sender": "runtime-watcher", "targetAgent": "triage", "priority": 130 },
+    { "name": "triage-to-control", "sender": "triage", "targetAgent": "control", "priority": 120 },
+    { "name": "control-to-build", "sender": "control", "matchType": "implementation", "targetAgent": "build", "priority": 110 },
+    { "name": "build-to-verify", "sender": "build", "matchType": "verification", "targetAgent": "verify", "priority": 110 },
+    { "name": "scheduler-to-ops", "sender": "scheduler", "matchType": "ops_check", "targetAgent": "ops", "priority": 100 },
+    { "name": "verify-to-archivist", "sender": "verify", "targetAgent": "archivist", "priority": 90 },
+    { "name": "ops-to-archivist", "sender": "ops", "targetAgent": "archivist", "priority": 90 }
+  ],
+  "concurrency": {
+    "globalMaxParallel": 8,
+    "perAgentMaxParallel": {
+    "triage": 2,
+    "control": 2,
+    "build": 1,
+    "verify": 2,
+      "ops": 2,
+      "archivist": 2
+    }
+  },
+  "policies": {
+    "requireEvidenceOnTerminal": true,
+    "maxRepeatedFailureClass": 3
+  }
+}

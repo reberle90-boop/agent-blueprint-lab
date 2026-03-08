@@ -1,0 +1,128 @@
+{
+  // Draft only. Review before applying.
+  // Goal: V3 routing with triage + archivist and higher parallel throughput.
+
+  "agents": {
+    "defaults": {
+      "model": { "primary": "vllm/MiniMaxAI/MiniMax-M2.5" },
+      "maxConcurrent": 8,
+      "subagents": { "maxConcurrent": 12 }
+    },
+    "list": [
+      {
+        "id": "main",
+        "default": true,
+        "name": "Main Agent",
+        "workspace": "/home/richard/.openclaw/workspace"
+      },
+      {
+        "id": "triage",
+        "name": "Triage",
+        "workspace": "/home/richard/.openclaw/workspace-triage",
+        "model": { "primary": "vllm/MiniMaxAI/MiniMax-M2.5" },
+        "skills": ["session-logs", "tmux"]
+      },
+      {
+        "id": "control",
+        "name": "Control Plane",
+        "workspace": "/home/richard/.openclaw/workspace-control",
+        "model": { "primary": "vllm/MiniMaxAI/MiniMax-M2.5" },
+        "skills": ["session-logs", "tmux"]
+      },
+      {
+        "id": "ops",
+        "name": "Ops Sentinel",
+        "workspace": "/home/richard/.openclaw/workspace-ops",
+        "model": { "primary": "vllm/MiniMaxAI/MiniMax-M2.5" },
+        "skills": ["healthcheck", "session-logs", "tmux"]
+      },
+      {
+        "id": "build",
+        "name": "Builder",
+        "workspace": "/home/richard/.openclaw/workspace-build",
+        "model": { "primary": "vllm/MiniMaxAI/MiniMax-M2.5" },
+        "skills": ["coding-agent", "github", "session-logs"]
+      },
+      {
+        "id": "verify",
+        "name": "Verifier",
+        "workspace": "/home/richard/.openclaw/workspace-verify",
+        "model": { "primary": "vllm/MiniMaxAI/MiniMax-M2.5" },
+        "skills": ["github", "session-logs"]
+      },
+      {
+        "id": "archivist",
+        "name": "Archivist",
+        "workspace": "/home/richard/.openclaw/workspace-archivist",
+        "model": { "primary": "vllm/MiniMaxAI/MiniMax-M2.5" },
+        "skills": ["session-logs", "github"]
+      }
+    ]
+  },
+
+  "bindings": [
+    { "agentId": "triage", "match": { "channel": "discord", "accountId": "triage" } },
+    { "agentId": "control", "match": { "channel": "discord", "accountId": "control" } },
+    { "agentId": "ops", "match": { "channel": "discord", "accountId": "ops" } },
+    { "agentId": "verify", "match": { "channel": "discord", "accountId": "verify" } },
+    { "agentId": "archivist", "match": { "channel": "discord", "accountId": "archivist" } }
+  ],
+
+  "channels": {
+    "discord": {
+      "groupPolicy": "allowlist",
+      "accounts": {
+        "triage": {
+          "token": "${DISCORD_BOT_TOKEN_TRIAGE}",
+          "guilds": {
+            "YOUR_GUILD_ID": {
+              "channels": {
+                "YOUR_CONTROL_CHANNEL_ID": { "allow": true, "requireMention": false }
+              }
+            }
+          }
+        },
+        "control": {
+          "token": "${DISCORD_BOT_TOKEN_CONTROL}",
+          "guilds": {
+            "YOUR_GUILD_ID": {
+              "channels": {
+                "YOUR_CONTROL_PLANE_CHANNEL_ID": { "allow": true, "requireMention": false }
+              }
+            }
+          }
+        },
+        "ops": {
+          "token": "${DISCORD_BOT_TOKEN_OPS}",
+          "guilds": {
+            "YOUR_GUILD_ID": {
+              "channels": {
+                "YOUR_OPS_ALERTS_CHANNEL_ID": { "allow": true, "requireMention": false }
+              }
+            }
+          }
+        },
+        "verify": {
+          "token": "${DISCORD_BOT_TOKEN_VERIFY}",
+          "guilds": {
+            "YOUR_GUILD_ID": {
+              "channels": {
+                "YOUR_VERIFY_REPORTS_CHANNEL_ID": { "allow": true, "requireMention": false }
+              }
+            }
+          }
+        },
+        "archivist": {
+          "token": "${DISCORD_BOT_TOKEN_ARCHIVIST}",
+          "guilds": {
+            "YOUR_GUILD_ID": {
+              "channels": {
+                "YOUR_MOBILE_OVERVIEW_CHANNEL_ID": { "allow": true, "requireMention": false }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

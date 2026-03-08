@@ -1,0 +1,126 @@
+:root {
+  --bg-top: #f4f6f9;
+  --bg-bottom: #e7edf4;
+  --surface: #ffffff;
+  --ink: #111827;
+  --muted: #334155;
+  --line: #d7e0eb;
+  --ok-bg: #dcfce7;
+  --ok-ink: #166534;
+  --warn-bg: #fef3c7;
+  --warn-ink: #92400e;
+  --critical-bg: #fee2e2;
+  --critical-ink: #991b1b;
+  --neutral-bg: #e2e8f0;
+  --neutral-ink: #334155;
+}
+
+body {
+  font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+  background: linear-gradient(180deg, var(--bg-top), var(--bg-bottom));
+  margin: 0;
+  color: var(--ink);
+}
+header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 14px 18px;
+  background: #0f172a;
+  color: #f8fafc;
+}
+h1 {
+  font-size: 20px;
+  margin: 0;
+}
+#meta {
+  margin-left: auto;
+  font-size: 13px;
+  opacity: 0.9;
+}
+button {
+  background: #22c55e;
+  border: 0;
+  color: #04210f;
+  font-weight: 700;
+  border-radius: 8px;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+button:hover {
+  filter: brightness(0.95);
+}
+input,
+select,
+textarea {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+  color: var(--ink);
+  background: #fff;
+}
+main {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  gap: 14px;
+  padding: 14px;
+}
+section {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+  padding: 12px;
+}
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: "JetBrains Mono", "Consolas", monospace;
+  font-size: 12px;
+  max-height: 340px;
+  overflow: auto;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px;
+}
+
+.status-badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.status-ok {
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+  border-color: #86efac;
+}
+.status-warn {
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  border-color: #fcd34d;
+}
+.status-critical {
+  background: var(--critical-bg);
+  color: var(--critical-ink);
+  border-color: #fca5a5;
+}
+.status-neutral {
+  background: var(--neutral-bg);
+  color: var(--neutral-ink);
+  border-color: #cbd5e1;
+}
