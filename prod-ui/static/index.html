@@ -13,13 +13,78 @@
       <input id="apiToken" type="password" placeholder="API token (optional)" style="max-width:220px" />
       <button id="refresh">Refresh</button>
     </header>
+    <nav class="tabbar">
+      <button class="tab-btn is-active" data-tab-target="start">Start Here</button>
+      <button class="tab-btn" data-tab-target="observability">Observability</button>
+      <button class="tab-btn" data-tab-target="operations">Operations</button>
+      <button class="tab-btn" data-tab-target="tuning">Parameterization</button>
+      <button class="tab-btn" data-tab-target="workspace">Workspace</button>
+      <button class="tab-btn tab-cta" id="goPromptStudio" data-tab-target="promptstudio">Prompt Studio</button>
+      <button class="tab-btn" data-tab-target="raw">Raw / Debug</button>
+    </nav>
     <main>
-      <section>
+      <section class="panel" data-tab="start">
+        <h2>Mini-Claw Bootcamp</h2>
+        <p class="panel-note">Willkommen im Kontrollzentrum. Kein Stress: zuerst schauen, dann klicken, dann erst tunen.</p>
+        <p class="panel-note"><b>Was ist mini-claw?</b> Ein Orchestrierungs-UI für Agentenläufe: beobachten, steuern, debuggen und reproduzierbar verbessern.</p>
+        <p class="panel-note"><b>Wie nutzen?</b> Folge dem Wizard von links nach rechts. Jede Stufe sagt dir: was tun, wie es aussehen soll, welche Red Flags kritisch sind.</p>
+        <div class="wizard-shell">
+          <div class="wizard-head">
+            <span id="wizardStepNum" class="status-badge status-neutral">Step 1/6</span>
+            <h3 id="wizardStepTitle">Health & Basis prüfen</h3>
+          </div>
+          <p id="wizardStepWhat" class="wizard-text"></p>
+          <p id="wizardStepDo" class="wizard-text"></p>
+          <p id="wizardStepExpect" class="wizard-text"></p>
+          <p id="wizardStepRedflags" class="wizard-text wizard-danger"></p>
+          <div class="wizard-actions">
+            <button id="wizardPrev" class="jump-btn">Back</button>
+            <button id="wizardJump" class="jump-btn">Open Tab</button>
+            <button id="wizardNext" class="jump-btn">Next</button>
+          </div>
+        </div>
+        <h3>Interaktiver Flow</h3>
+        <p class="panel-note">Klicke auf einen Knoten, um direkt in den passenden Reiter zu springen. Der aktive Wizard-Step wird mitgeführt.</p>
+        <div class="flow-map">
+          <button class="flow-node flow-start" data-jump-tab="start" data-wizard-step="0">Intake</button>
+          <span class="flow-arrow">-></span>
+          <button class="flow-node flow-observe" data-jump-tab="observability" data-wizard-step="1">Observe</button>
+          <span class="flow-arrow">-></span>
+          <button class="flow-node flow-operate" data-jump-tab="operations" data-wizard-step="2">Route</button>
+          <span class="flow-arrow">-></span>
+          <button class="flow-node flow-workspace" data-jump-tab="promptstudio" data-wizard-step="3">Prompt Studio</button>
+          <span class="flow-arrow">-></span>
+          <button class="flow-node flow-tune" data-jump-tab="tuning" data-wizard-step="4">Tune</button>
+          <span class="flow-arrow">-></span>
+          <button class="flow-node flow-verify" data-jump-tab="observability" data-wizard-step="5">Verify</button>
+        </div>
+        <div class="guide">
+          <div class="guide-card">
+            <h3>Schnellstart Usecase A</h3>
+            <p><b>Ziel:</b> Auftrag reingeben und Lauf beobachten.<br/><b>Pfad:</b> Observability -> Operations -> Agent Activity.</p>
+            <button class="jump-btn" data-jump-tab="operations">Zu Operations</button>
+          </div>
+          <div class="guide-card">
+            <h3>Schnellstart Usecase B</h3>
+            <p><b>Ziel:</b> Agent-Prompt anpassen.<br/><b>Pfad:</b> Prompt Studio -> Datei laden -> Editor -> Save -> Replay.</p>
+            <button class="jump-btn" data-jump-tab="promptstudio">Zu Prompt Studio</button>
+          </div>
+          <div class="guide-card">
+            <h3>Schnellstart Usecase C</h3>
+            <p><b>Ziel:</b> Mehr Durchsatz ohne Chaos.<br/><b>Pfad:</b> Parameterization nur ein Feld ändern, danach Health + Queue gegenprüfen.</p>
+            <button class="jump-btn" data-jump-tab="tuning">Zu Tuning</button>
+          </div>
+        </div>
+        <pre id="startTips">Pro-Tipp: Wenn es komisch wird, zuerst Correlation + Agent Activity lesen. Dann weißt du, wer gerade blockiert.</pre>
+      </section>
+      <section class="panel" data-tab="observability">
         <h2>Process Flow (Big Picture)</h2>
+        <p class="panel-note">Zeigt den End-to-End Ablauf und den zuletzt beobachteten Replay-Status.</p>
         <pre id="flow"></pre>
       </section>
-      <section>
+      <section class="panel" data-tab="operations">
         <h2>Governance / Routing</h2>
+        <p class="panel-note">Hier steuerst du Dispatch-Pause/Resume, Manual Approval und siehst Sender-Empfänger-Routen.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
           <button id="pauseOn">Pause Dispatch</button>
           <button id="pauseOff">Resume Dispatch</button>
@@ -28,39 +93,59 @@
         </div>
         <pre id="governance"></pre>
       </section>
-      <section>
+      <section class="panel" data-tab="observability">
         <h2>
           Health Panel
           <span id="healthOverallBadge" class="status-badge status-neutral">overall</span>
           <span id="healthInfraBadge" class="status-badge status-neutral">infra</span>
           <span id="healthContentionBadge" class="status-badge status-neutral">contention</span>
         </h2>
+        <p class="panel-note">Klassifiziert live in <code>infra saturation</code> vs <code>session contention</code>.</p>
         <pre id="health"></pre>
       </section>
-      <section>
+      <section class="panel" data-tab="observability">
         <h2>Session Locks / Queue</h2>
+        <p class="panel-note">Live-Überblick über offene Events pro Recipient und Lock-Dateien pro Agent.</p>
         <pre id="sessionQueue"></pre>
       </section>
-      <section>
+      <section class="panel" data-tab="observability">
+        <h2>Agent Activity (Live)</h2>
+        <p class="panel-note">Zeigt pro Agent laufende UI-Tasks, Lock-Dateien und die letzten Session-Zeilen. Perfekt um zu sehen, was ein Agent gerade macht.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+          <label>Agent
+            <select id="activityAgentSel">
+              <option value="">(all)</option>
+              <option>main</option><option>triage</option><option>control</option><option>build</option>
+              <option>verify</option><option>ops</option><option>archivist</option>
+            </select>
+          </label>
+          <button id="activityRefresh">Refresh Activity</button>
+        </div>
+        <pre id="agentActivity"></pre>
+      </section>
+      <section class="panel" data-tab="observability">
         <h2>Correlation</h2>
+        <p class="panel-note">Zeigt letzte Correlation-ID und die jüngsten korrelierten Aktionen/Tasks.</p>
         <pre id="correlation"></pre>
       </section>
-      <section>
+      <section class="panel" data-tab="tuning">
         <h2>Parallelity / Throughput Tuning</h2>
+        <p class="panel-note">Steuert Concurrency, Replay-Timeout und Retry-Verhalten für neue Replay-Runs.</p>
+        <p class="panel-note">Tipp für Anfänger: ändere nur 1 Parameter gleichzeitig und beobachte danach Health + Queue.</p>
         <div style="display:grid;grid-template-columns:repeat(2,minmax(180px,1fr));gap:8px">
           <label>Profile
-            <select id="tpProfile"><option>safe</option><option selected>balanced</option><option>turbo</option></select>
+            <select id="tpProfile" title="safe=stabil, balanced=empfohlen, turbo=mehr Parallelität mit höherem Risiko"><option>safe</option><option selected>balanced</option><option>turbo</option></select>
           </label>
-          <label>Global Parallel <input id="tpGlobal" type="number" min="1" value="8" /></label>
-          <label>Triage Parallel <input id="tpTriage" type="number" min="1" value="2" /></label>
-          <label>Control Parallel <input id="tpControl" type="number" min="1" value="2" /></label>
-          <label>Build Parallel <input id="tpBuild" type="number" min="1" value="1" /></label>
-          <label>Verify Parallel <input id="tpVerify" type="number" min="1" value="2" /></label>
+          <label>Global Parallel <input id="tpGlobal" type="number" min="1" value="8" title="Maximale Gesamtzahl paralleler Agent-Aktionen im Replay" /></label>
+          <label>Triage Parallel <input id="tpTriage" type="number" min="1" value="2" title="Parallele Triage-Tasks" /></label>
+          <label>Control Parallel <input id="tpControl" type="number" min="1" value="2" title="Parallele Control-Tasks" /></label>
+          <label>Build Parallel <input id="tpBuild" type="number" min="1" value="1" title="Build bewusst niedrig halten, um Session-Locks zu vermeiden" /></label>
+          <label>Verify Parallel <input id="tpVerify" type="number" min="1" value="2" title="Parallele Verify-Tasks" /></label>
           <label>Ops Parallel <input id="tpOps" type="number" min="1" value="2" /></label>
           <label>Archivist Parallel <input id="tpArchivist" type="number" min="1" value="2" /></label>
-          <label>Replay Timeout (s) <input id="tpReplayTimeout" type="number" min="30" value="600" /></label>
+          <label>Replay Timeout (s) <input id="tpReplayTimeout" type="number" min="30" value="600" title="Maximale Laufzeit für einen Replay-Task im UI-Worker" /></label>
           <label>Replay Max Retries <input id="tpReplayRetries" type="number" min="0" value="2" /></label>
-          <label>Retry Backoff (ms) <input id="tpRetryBackoff" type="number" min="1" value="2000" /></label>
+          <label>Retry Backoff (ms) <input id="tpRetryBackoff" type="number" min="1" value="2000" title="Startwert zwischen Retry-Versuchen" /></label>
           <label>Retry Max Backoff (ms) <input id="tpRetryMaxBackoff" type="number" min="1" value="30000" /></label>
           <label>Retry Jitter (ms) <input id="tpRetryJitter" type="number" min="0" value="300" /></label>
         </div>
@@ -70,8 +155,10 @@
         </div>
         <pre id="tuningOut"></pre>
       </section>
-      <section>
+      <section class="panel" data-tab="operations">
         <h2>Prompt / Event Preview</h2>
+        <p class="panel-note">Erzeugt eine saubere Event-Nachricht (inkl. Correlation-ID) vor dem eigentlichen Dispatch.</p>
+        <p class="panel-note">Wenn du unsicher bist: erst hier bauen, dann im Control Plane senden.</p>
         <input id="previewEventType" style="width:100%" placeholder="intake.requested" />
         <input id="previewRunId" style="width:100%;margin-top:6px" placeholder="run_..." />
         <input id="previewSender" style="width:100%;margin-top:6px" placeholder="user-ui" />
@@ -82,18 +169,25 @@
         </div>
         <pre id="previewOut"></pre>
       </section>
-      <section>
+      <section class="panel" data-tab="raw">
         <h2>Recent Events</h2>
+        <p class="panel-note">Letzte Events aus dem aktiven Event-Store inkl. Prozessierungsstatus.</p>
         <pre id="events"></pre>
       </section>
-      <section>
+      <section class="panel" data-tab="operations">
         <h2>Control Plane</h2>
+        <p class="panel-note">Startet Agent-Nachrichten und Replay-Runs. Working Repo und Events-Dir sind frei wählbar.</p>
+        <input id="workingRepo" style="width:100%;margin-bottom:6px" placeholder="/home/richard/gb10-llm-stack" />
+        <p class="field-help">Working Repo: dieses Verzeichnis wird für Repo-Status und Dateibrowser als Hauptarbeitsort genutzt.</p>
+        <input id="replayEventsDir" style="width:100%;margin-bottom:6px" placeholder="/tmp/mini-usecases" value="/tmp/mini-usecases" />
+        <p class="field-help">Events Dir: hier liegen die Replay-Events (events.jsonl + processed-event-ids.json).</p>
         <label>Agent:
           <select id="agentSel">
             <option>control</option><option>triage</option><option>ops</option><option>archivist</option><option>main</option>
           </select>
         </label>
         <input id="actionCorrId" style="width:100%;margin-top:6px" placeholder="correlation id (optional, auto-generated if empty)" />
+        <p class="field-help">Correlation ID: verbindet UI-Aktion, Replay und Logs über dieselbe Spur.</p>
         <textarea id="agentMsg" rows="5" style="width:100%" placeholder="Auftrag an Agent..."></textarea>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
           <button id="sendAgent">Send To Agent</button>
@@ -102,8 +196,9 @@
           <button id="repoStatus">Repo Status</button>
         </div>
       </section>
-      <section>
+      <section class="panel" data-tab="operations">
         <h2>Task Queue</h2>
+        <p class="panel-note">Zeigt alle gestarteten Actions inkl. Status/Ergebnis und erlaubt Approve/Reject im Manual-Modus.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
           <input id="approveTaskId" style="min-width:260px" placeholder="task id for approve/reject" />
           <button id="approveTask">Approve</button>
@@ -111,16 +206,56 @@
         </div>
         <pre id="tasks"></pre>
       </section>
-      <section>
+      <section class="panel" data-tab="promptstudio">
+        <h2>Prompt Studio</h2>
+        <p class="panel-note">Einfacher Modus: nur Agent wählen. Darunter siehst du direkt alle Prompt/Config-Dateien als klickbare Liste.</p>
+        <p class="panel-note">Versionierung pro Agent: Snapshot erstellen vor Änderungen, bei Bedarf per Restore zurückrollen.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+          <button id="promptRefresh">Refresh Prompt List</button>
+        </div>
+        <label>Agent
+          <select id="promptAgentSel" style="width:100%"></select>
+        </label>
+        <label style="display:block;margin-top:6px">Prompt File
+          <select id="promptFileSel" style="width:100%"></select>
+        </label>
+        <div id="promptFilesList" class="prompt-files-list"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          <button id="promptOpenSelected">Open Selected In Workspace Editor</button>
+          <button id="promptSaveInline">Save Prompt File</button>
+        </div>
+        <p class="panel-note">Klicke zuerst auf eine Datei in der Liste oder im Dropdown. Erst dann wird der Inhalt geladen.</p>
+        <textarea id="promptInlineContent" rows="12" style="width:100%;margin-top:8px;font-family:monospace;display:none" placeholder="Prompt file content..."></textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center">
+          <label style="display:flex;align-items:center;gap:6px">
+            <input id="promptSyncOnReplay" type="checkbox" checked />
+            Sync prompt-hub automatically on Replay
+          </label>
+          <input id="promptSyncAgents" style="min-width:280px" value="all" placeholder="all or comma list: control,build,verify" />
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center">
+          <input id="promptVersionNote" style="min-width:220px" placeholder="Snapshot note (optional)" />
+          <button id="promptSnapshot">Create Snapshot</button>
+          <select id="promptVersionSel" style="min-width:260px"></select>
+          <button id="promptRestore">Restore Snapshot</button>
+        </div>
+        <p class="panel-note">Snapshot erklärt: erstellt eine Version aller Prompt-Hub-Dateien des gewählten Agents. Restore schreibt diese Version zurück in den Prompt-Hub.</p>
+        <p class="panel-note">Empfohlen: 1) Prompt ändern, 2) Save Prompt File, 3) Snapshot mit Note, 4) Replay starten (Auto-Sync aktiv).</p>
+        <pre id="promptInfo"></pre>
+        <pre id="promptSyncInfo"></pre>
+      </section>
+      <section class="panel" data-tab="workspace">
         <h2>Files (within repo root)</h2>
+        <p class="panel-note">Dateibrowser innerhalb der erlaubten Roots (Repo + OpenClaw Homes).</p>
         <input id="dirPath" style="width:100%" placeholder="/home/richard/gb10-llm-stack" />
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
           <button id="listDir">List Dir</button>
         </div>
         <pre id="files"></pre>
       </section>
-      <section>
+      <section class="panel" data-tab="workspace">
         <h2>File Editor</h2>
+        <p class="panel-note">Öffnet/speichert beliebige Konfig-/Prompt-Dateien in den erlaubten Roots.</p>
         <input id="filePath" style="width:100%" placeholder="/home/richard/gb10-llm-stack/..." />
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
           <button id="loadFile">Load</button>
@@ -128,28 +263,34 @@
         </div>
         <textarea id="fileContent" rows="14" style="width:100%;margin-top:8px;font-family:monospace"></textarea>
       </section>
-      <section>
+      <section class="panel" data-tab="raw">
         <h2>vLLM</h2>
+        <p class="panel-note">Model/API-Status des verbundenen vLLM Endpoints.</p>
         <pre id="vllm"></pre>
       </section>
-      <section>
+      <section class="panel" data-tab="raw">
         <h2>GPU Spark-A</h2>
+        <p class="panel-note">Rohwerte von <code>nvidia-smi</code> auf spark-a.</p>
         <pre id="gpuA"></pre>
       </section>
-      <section>
+      <section class="panel" data-tab="raw">
         <h2>GPU Spark-B</h2>
+        <p class="panel-note">Rohwerte von <code>nvidia-smi</code> auf spark-b (falls erreichbar).</p>
         <pre id="gpuB"></pre>
       </section>
-      <section>
+      <section class="panel" data-tab="raw">
         <h2>OpenClaw Agents</h2>
+        <p class="panel-note">CLI-Output von Agent-Bindings für das aktive Profil.</p>
         <pre id="agents"></pre>
       </section>
-      <section>
+      <section class="panel" data-tab="raw">
         <h2>OpenClaw Channels</h2>
+        <p class="panel-note">Channel-Status/Probe-Output für das aktive Profil.</p>
         <pre id="channels"></pre>
       </section>
-      <section>
+      <section class="panel" data-tab="raw">
         <h2>vLLM Metrics Sample</h2>
+        <p class="panel-note">Ausschnitt der /metrics Daten zur schnellen Debug-Sicht.</p>
         <pre id="metrics"></pre>
       </section>
     </main>

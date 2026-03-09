@@ -25,6 +25,18 @@ VLLM_BASE = os.environ.get("VLLM_BASE_URL", "http://127.0.0.1:18110")
 SPARK_B_HOST = os.environ.get("SPARK_B_HOST", "")
 SPARK_B_USER = os.environ.get("SPARK_B_USER", "richard")
 REPO_ROOT = Path(os.environ.get("PROD_UI_REPO_ROOT", "/home/richard/gb10-llm-stack")).resolve()
+OPENCLAW_BASE_DEFAULT = Path.home() / ".openclaw"
+OPENCLAW_BASE_DEV = Path.home() / ".openclaw-dev"
+OPENCLAW_BASE_PROD = Path.home() / ".openclaw-prod"
+OPENCLAW_BASE_PROFILE = Path.home() / f".openclaw-{PROFILE}"
+PROMPT_HUB_DIR = (REPO_ROOT / "agent-blueprint-lab/prompt-hub").resolve()
+HUB_AGENTS = ["main", "triage", "control", "build", "verify", "ops", "archivist"]
+RUNTIME_PROMPT_FILES = ["AGENTS.md", "SOUL.md", "TOOLS.md", "IDENTITY.md", "USER.md", "HEARTBEAT.md", "BOOTSTRAP.md"]
+ALLOWED_ROOTS = [
+    p.resolve()
+    for p in [REPO_ROOT, OPENCLAW_BASE_DEFAULT, OPENCLAW_BASE_DEV, OPENCLAW_BASE_PROD, OPENCLAW_BASE_PROFILE]
+    if p.exists()
+]
 MINI_CORE_DIR = (REPO_ROOT / "agent-blueprint-lab/mini-claw-core").resolve()
 RUNTIME_EVENTS_DIR = MINI_CORE_DIR / "runtime-events"
 PACK_PATH = MINI_CORE_DIR / "examples/v3-pack.json"
@@ -34,6 +46,7 @@ API_TOKEN = os.environ.get("PROD_UI_API_TOKEN", "")
 ACTIVE_EVENTS_DIR = Path(os.environ.get("PROD_UI_EVENTS_DIR", str(RUNTIME_EVENTS_DIR))).resolve()
 DB_PATH = Path(os.environ.get("PROD_UI_DB_PATH", str(ROOT / "prod-ui-state.db"))).resolve()
 AUDIT_LOG_PATH = Path(os.environ.get("PROD_UI_AUDIT_LOG_PATH", str(ROOT / "audit-log.jsonl"))).resolve()
+PROMPT_VERSIONS_DIR = Path(os.environ.get("PROD_UI_PROMPT_VERSIONS_DIR", str(ROOT / "prompt-versions"))).resolve()
 DB_LOCK = threading.Lock()
 DEFAULT_TUNING = {
     "throughput_profile": "balanced",
@@ -549,6 +562,7 @@ def collect_state() -> dict:
         "openclaw_channels": oc_channels,
         "gpu": {"spark_a": {"ok": gpu_a_raw.get("ok", False), "rows": gpu_a}, "spark_b": gpu_b},
         "repo_root": str(REPO_ROOT),
+        "allowed_roots": [str(p) for p in ALLOWED_ROOTS],
         "pipeline": pipeline,
         "tuning": apply_profile_defaults(load_tuning()),
     }
@@ -556,9 +570,273 @@ def collect_state() -> dict:
 
 def safe_resolve_path(raw: str) -> Path:
     p = (REPO_ROOT / raw).resolve() if not raw.startswith("/") else Path(raw).resolve()
-    if REPO_ROOT not in p.parents and p != REPO_ROOT:
+    if not any(root == p or root in p.parents for root in ALLOWED_ROOTS):
         raise ValueError(f"path outside repo root: {p}")
     return p
+
+
+def _active_openclaw_base() -> Path:
+    return OPENCLAW_BASE_PROFILE if OPENCLAW_BASE_PROFILE.exists() else OPENCLAW_BASE_DEFAULT
+
+
+def _workspace_base_candidates() -> list[Path]:
+    candidates = [OPENCLAW_BASE_PROFILE, OPENCLAW_BASE_DEFAULT, OPENCLAW_BASE_DEV, OPENCLAW_BASE_PROD]
+    out: list[Path] = []
+    seen = set()
+    for c in candidates:
+        try:
+            r = c.resolve()
+        except Exception:
+            r = c
+        key = str(r)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(r)
+    return out
+
+
+def hub_agent_dir(agent: str) -> Path:
+    return PROMPT_HUB_DIR / _safe_agent_key(agent)
+
+
+def runtime_workspace_dir(agent: str) -> Path:
+    ws_name = f"workspace-{_safe_agent_key(agent)}"
+    for base in _workspace_base_candidates():
+        d = base / ws_name
+        if d.exists() and d.is_dir():
+            return d
+    return _active_openclaw_base() / ws_name
+
+
+def _iter_hub_files(agent: str) -> list[Path]:
+    d = hub_agent_dir(agent)
+    if not d.exists() or not d.is_dir():
+        return []
+    out: list[Path] = []
+    for f in d.rglob("*"):
+        if not f.is_file():
+            continue
+        if len(f.relative_to(d).parts) > 4:
+            continue
+        if f.suffix.lower() not in {".md", ".txt", ".json", ".yaml", ".yml", ".jsonc"}:
+            continue
+        out.append(f)
+    return sorted(set(out), key=lambda x: str(x))
+
+
+def _iter_runtime_prompt_files(agent: str) -> list[Path]:
+    d = runtime_workspace_dir(agent)
+    if not d.exists() or not d.is_dir():
+        return []
+    out: list[Path] = []
+    for name in RUNTIME_PROMPT_FILES:
+        p = d / name
+        if p.exists() and p.is_file():
+            out.append(p)
+    return out
+
+
+def seed_prompt_hub_from_runtime(agent: str) -> dict:
+    src_files = _iter_runtime_prompt_files(agent)
+    if not src_files:
+        return {"ok": False, "error": f"no runtime workspace prompts found for {agent}"}
+    dest = hub_agent_dir(agent)
+    dest.mkdir(parents=True, exist_ok=True)
+    copied = 0
+    for s in src_files:
+        d = dest / s.name
+        d.write_text(s.read_text(encoding="utf-8", errors="replace"), encoding="utf-8")
+        copied += 1
+    audit("prompt_hub.seed_from_runtime", {"agent": agent, "copied": copied, "dest": str(dest)})
+    return {"ok": True, "agent": agent, "copied": copied, "hub_dir": str(dest)}
+
+
+def sync_prompt_hub_to_runtime(agent: str) -> dict:
+    src_files = _iter_hub_files(agent)
+    if not src_files:
+        return {"ok": False, "error": f"no prompt-hub files found for {agent}"}
+    dest = runtime_workspace_dir(agent)
+    dest.mkdir(parents=True, exist_ok=True)
+    copied = 0
+    for s in src_files:
+        rel = s.relative_to(hub_agent_dir(agent))
+        d = dest / rel
+        d.parent.mkdir(parents=True, exist_ok=True)
+        d.write_text(s.read_text(encoding="utf-8", errors="replace"), encoding="utf-8")
+        copied += 1
+    audit("prompt_hub.sync_to_runtime", {"agent": agent, "copied": copied, "runtime_dir": str(dest)})
+    return {"ok": True, "agent": agent, "copied": copied, "runtime_dir": str(dest)}
+
+
+def sync_prompt_hub_all() -> dict:
+    out = []
+    for agent in HUB_AGENTS:
+        out.append(sync_prompt_hub_to_runtime(agent))
+    ok_count = sum(1 for r in out if r.get("ok"))
+    return {"ok": ok_count > 0, "results": out, "ok_count": ok_count, "total": len(out)}
+
+
+def discover_prompt_files() -> dict:
+    base = _active_openclaw_base()
+    agents_base = base / "agents"
+    out: dict[str, list[str]] = {}
+    cfg = base / "openclaw.json"
+    if cfg.exists():
+        out["__global__"] = [str(cfg)]
+    for agent in HUB_AGENTS:
+        hub_files = _iter_hub_files(agent)
+        if not hub_files:
+            # Best-effort seed from runtime when hub is empty.
+            seed_prompt_hub_from_runtime(agent)
+            hub_files = _iter_hub_files(agent)
+        if hub_files:
+            out[agent] = [str(x) for x in hub_files[:120]]
+            continue
+        runtime_files = _iter_runtime_prompt_files(agent)
+        out[agent] = [str(x) for x in runtime_files[:120]]
+    # Keep compatibility with existing agent folders if present.
+    if agents_base.exists() and agents_base.is_dir():
+        for agent_dir in sorted(agents_base.iterdir()):
+            if not agent_dir.is_dir():
+                continue
+            out.setdefault(agent_dir.name, [])
+            core_cfg = agent_dir / "agent" / "models.json"
+            if core_cfg.exists() and str(core_cfg) not in out[agent_dir.name]:
+                out[agent_dir.name].append(str(core_cfg))
+    return {"base": str(base), "hub_base": str(PROMPT_HUB_DIR), "agents": out}
+
+
+def _safe_agent_key(agent: str) -> str:
+    cleaned = re.sub(r"[^a-zA-Z0-9_.-]+", "_", str(agent or "").strip())
+    return cleaned or "unknown"
+
+
+def list_prompt_versions(agent: str) -> dict:
+    agent_key = _safe_agent_key(agent)
+    d = PROMPT_VERSIONS_DIR / agent_key
+    out: list[dict] = []
+    if d.exists() and d.is_dir():
+        for f in sorted(d.glob("*.json"), reverse=True):
+            try:
+                j = json.loads(f.read_text(encoding="utf-8"))
+                out.append(
+                    {
+                        "version_id": j.get("version_id", f.stem),
+                        "agent": j.get("agent", agent),
+                        "created_at": int(j.get("created_at", int(f.stat().st_mtime))),
+                        "note": str(j.get("note", "")),
+                        "file_count": len(j.get("files", []) or []),
+                        "path": str(f),
+                    }
+                )
+            except Exception:
+                continue
+    return {"ok": True, "agent": agent, "versions": out}
+
+
+def create_prompt_version(agent: str, note: str = "") -> dict:
+    prompts = discover_prompt_files()
+    files = list((prompts.get("agents") or {}).get(agent, []))
+    if not files:
+        return {"ok": False, "error": f"no prompt files found for agent: {agent}"}
+    version_id = f"{time.strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:6]}"
+    agent_key = _safe_agent_key(agent)
+    out_dir = PROMPT_VERSIONS_DIR / agent_key
+    out_dir.mkdir(parents=True, exist_ok=True)
+    snap: dict = {
+        "version_id": version_id,
+        "agent": agent,
+        "created_at": int(time.time()),
+        "note": str(note or ""),
+        "files": [],
+    }
+    for raw in files:
+        try:
+            p = safe_resolve_path(raw)
+            if not p.exists() or not p.is_file():
+                continue
+            content = p.read_text(encoding="utf-8", errors="replace")
+            snap["files"].append({"path": str(p), "bytes": len(content.encode("utf-8")), "content": content})
+        except Exception:
+            continue
+    if not snap["files"]:
+        return {"ok": False, "error": f"no readable prompt files for agent: {agent}"}
+    out_file = out_dir / f"{version_id}.json"
+    out_file.write_text(json.dumps(snap, ensure_ascii=True, indent=2), encoding="utf-8")
+    audit("prompts.version.created", {"agent": agent, "version_id": version_id, "files": len(snap["files"]), "note": note})
+    return {"ok": True, "agent": agent, "version_id": version_id, "file_count": len(snap["files"]), "path": str(out_file)}
+
+
+def restore_prompt_version(agent: str, version_id: str) -> dict:
+    agent_key = _safe_agent_key(agent)
+    p = PROMPT_VERSIONS_DIR / agent_key / f"{version_id}.json"
+    if not p.exists() or not p.is_file():
+        return {"ok": False, "error": f"version not found: {version_id}"}
+    try:
+        snap = json.loads(p.read_text(encoding="utf-8"))
+    except Exception as exc:
+        return {"ok": False, "error": f"invalid snapshot: {exc}"}
+    written = 0
+    skipped = 0
+    for f in snap.get("files", []) or []:
+        raw_path = str(f.get("path", ""))
+        content = str(f.get("content", ""))
+        try:
+            write_file(raw_path, content)
+            written += 1
+        except Exception:
+            skipped += 1
+    audit("prompts.version.restored", {"agent": agent, "version_id": version_id, "written": written, "skipped": skipped})
+    return {"ok": True, "agent": agent, "version_id": version_id, "written": written, "skipped": skipped}
+
+
+def tail_lines(p: Path, limit: int = 6) -> list[str]:
+    if not p.exists() or not p.is_file():
+        return []
+    lines = p.read_text(encoding="utf-8", errors="replace").splitlines()
+    return lines[-limit:]
+
+
+def collect_agent_activity() -> dict:
+    base = OPENCLAW_BASE_PROFILE if OPENCLAW_BASE_PROFILE.exists() else OPENCLAW_BASE_DEFAULT
+    agents_base = base / "agents"
+    running_tasks = [t for t in db_tasks_list(200) if t.get("state") == "running"]
+    tasks_by_agent: dict[str, list[dict]] = defaultdict(list)
+    for t in running_tasks:
+        lbl = str(t.get("label", ""))
+        cmd = t.get("cmd") or []
+        for agent in ["main", "triage", "control", "build", "verify", "ops", "archivist"]:
+            if f"agent:{agent}" in lbl or f"/{agent}/" in lbl or f"--agent {agent}" in " ".join(cmd):
+                tasks_by_agent[agent].append({"id": t.get("id"), "label": lbl, "started_at": t.get("started_at")})
+    agents: dict[str, dict] = {}
+    if agents_base.exists() and agents_base.is_dir():
+        for d in sorted(agents_base.iterdir()):
+            if not d.is_dir():
+                continue
+            sdir = d / "sessions"
+            latest_file = None
+            latest_mtime = 0.0
+            lock_count = 0
+            if sdir.exists() and sdir.is_dir():
+                for f in sdir.iterdir():
+                    if not f.is_file():
+                        continue
+                    if f.name.endswith(".lock"):
+                        lock_count += 1
+                    if f.name.endswith(".jsonl"):
+                        mt = f.stat().st_mtime
+                        if mt > latest_mtime:
+                            latest_mtime = mt
+                            latest_file = f
+            agents[d.name] = {
+                "lock_files": lock_count,
+                "running_tasks": tasks_by_agent.get(d.name, []),
+                "latest_session_file": str(latest_file) if latest_file else None,
+                "latest_session_mtime": int(latest_mtime) if latest_mtime else None,
+                "latest_session_tail": tail_lines(latest_file, 6) if latest_file else [],
+            }
+    return {"base": str(base), "agents": agents, "running_task_count": len(running_tasks)}
 
 
 def list_dir(raw_path: str) -> dict:
@@ -799,6 +1077,31 @@ class Handler(SimpleHTTPRequestHandler):
         if parsed.path == "/api/tuning":
             self._send_json(200, {"ok": True, "tuning": apply_profile_defaults(load_tuning())})
             return
+        if parsed.path == "/api/prompts":
+            self._send_json(200, {"ok": True, "prompts": discover_prompt_files()})
+            return
+        if parsed.path == "/api/prompt-versions":
+            q = parse_qs(parsed.query)
+            agent = str(q.get("agent", [""])[0])
+            if not agent:
+                self._send_json(400, {"ok": False, "error": "missing agent"})
+                return
+            self._send_json(200, list_prompt_versions(agent))
+            return
+        if parsed.path == "/api/prompt-sync":
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "hub_base": str(PROMPT_HUB_DIR),
+                    "runtime_base": str(_active_openclaw_base()),
+                    "agents": HUB_AGENTS,
+                },
+            )
+            return
+        if parsed.path == "/api/agent-activity":
+            self._send_json(200, {"ok": True, "activity": collect_agent_activity()})
+            return
         if parsed.path == "/api/health":
             self._send_json(200, {"ok": True, "health": collect_health()})
             return
@@ -1005,10 +1308,31 @@ class Handler(SimpleHTTPRequestHandler):
                 events_dir = str(body.get("events_dir", "/tmp/mini-usecases"))
                 execute = bool(body.get("execute", True))
                 local = bool(body.get("local", True))
+                prompt_sync_on_replay = bool(body.get("prompt_sync_on_replay", True))
+                prompt_sync_agents_raw = str(body.get("prompt_sync_agents", "all")).strip()
                 correlation_id = str(body.get("correlation_id", "")).strip() or new_correlation_id()
                 if ORCH["dispatch_paused"]:
                     self._send_json(409, {"ok": False, "error": "dispatch is paused"})
                     return
+                prompt_sync_result = {"ok": True, "skipped": True}
+                if prompt_sync_on_replay:
+                    if not prompt_sync_agents_raw or prompt_sync_agents_raw.lower() == "all":
+                        prompt_sync_result = sync_prompt_hub_all()
+                    else:
+                        agents = [a.strip() for a in prompt_sync_agents_raw.split(",") if a.strip()]
+                        items = [sync_prompt_hub_to_runtime(a) for a in agents]
+                        ok_count = sum(1 for it in items if it.get("ok"))
+                        prompt_sync_result = {"ok": ok_count == len(items), "ok_count": ok_count, "total": len(items), "results": items}
+                    if not prompt_sync_result.get("ok"):
+                        self._send_json(
+                            500,
+                            {
+                                "ok": False,
+                                "error": "prompt sync failed before replay",
+                                "prompt_sync_result": prompt_sync_result,
+                            },
+                        )
+                        return
                 cmd = ["npm", "run", "bridge:replay", "--", "--events-dir", events_dir, "--profile", PROFILE]
                 tuning = apply_profile_defaults(load_tuning())
                 if isinstance(body.get("tuning"), dict):
@@ -1082,6 +1406,7 @@ class Handler(SimpleHTTPRequestHandler):
                         "tuning": tuning,
                         "replay_timeout_seconds": timeout_seconds,
                         "correlation_id": correlation_id,
+                        "prompt_sync_result": prompt_sync_result,
                     },
                 )
                 return
@@ -1104,6 +1429,49 @@ class Handler(SimpleHTTPRequestHandler):
                 return
 
             self._send_json(400, {"ok": False, "error": f"unknown action: {action}"})
+            return
+
+        if parsed.path == "/api/prompt-versions":
+            body = parse_json_body(self)
+            op = str(body.get("op", "")).strip().lower()
+            agent = str(body.get("agent", "")).strip()
+            if not agent:
+                self._send_json(400, {"ok": False, "error": "missing agent"})
+                return
+            if op == "create":
+                note = str(body.get("note", ""))
+                self._send_json(200, create_prompt_version(agent, note))
+                return
+            if op == "restore":
+                version_id = str(body.get("version_id", "")).strip()
+                if not version_id:
+                    self._send_json(400, {"ok": False, "error": "missing version_id"})
+                    return
+                self._send_json(200, restore_prompt_version(agent, version_id))
+                return
+            self._send_json(400, {"ok": False, "error": "op must be create|restore"})
+            return
+
+        if parsed.path == "/api/prompt-sync":
+            body = parse_json_body(self)
+            op = str(body.get("op", "")).strip().lower()
+            agent = str(body.get("agent", "")).strip()
+            if op == "sync_all":
+                self._send_json(200, sync_prompt_hub_all())
+                return
+            if op == "sync_agent":
+                if not agent:
+                    self._send_json(400, {"ok": False, "error": "missing agent"})
+                    return
+                self._send_json(200, sync_prompt_hub_to_runtime(agent))
+                return
+            if op == "seed_agent":
+                if not agent:
+                    self._send_json(400, {"ok": False, "error": "missing agent"})
+                    return
+                self._send_json(200, seed_prompt_hub_from_runtime(agent))
+                return
+            self._send_json(400, {"ok": False, "error": "op must be seed_agent|sync_agent|sync_all"})
             return
 
         self._send_json(404, {"ok": False, "error": "not found"})

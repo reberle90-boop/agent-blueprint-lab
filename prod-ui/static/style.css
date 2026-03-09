@@ -32,6 +32,59 @@ header {
   background: #0f172a;
   color: #f8fafc;
 }
+.tabbar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  background: #e2e8f0;
+  border-bottom: 1px solid #cbd5e1;
+}
+.tab-btn {
+  background: #cbd5e1;
+  color: #1e293b;
+}
+.tab-btn[data-tab-target="start"] {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+.tab-btn[data-tab-target="observability"] {
+  background: #dbeafe;
+  color: #1e3a8a;
+}
+.tab-btn[data-tab-target="operations"] {
+  background: #dcfce7;
+  color: #166534;
+}
+.tab-btn[data-tab-target="tuning"] {
+  background: #fef3c7;
+  color: #92400e;
+}
+.tab-btn[data-tab-target="workspace"] {
+  background: #ede9fe;
+  color: #5b21b6;
+}
+.tab-btn[data-tab-target="promptstudio"] {
+  background: #fce7f3;
+  color: #9d174d;
+}
+.tab-btn[data-tab-target="raw"] {
+  background: #e2e8f0;
+  color: #334155;
+}
+.tab-btn.tab-cta {
+  background: #ec4899;
+  color: #fff1f2;
+  border: 1px solid #be185d;
+}
+.tab-btn.is-active {
+  background: #0ea5e9;
+  color: #ecfeff;
+}
+.tab-btn[data-tab-target="promptstudio"].is-active {
+  background: #db2777;
+  color: #fff1f2;
+}
 h1 {
   font-size: 20px;
   margin: 0;
@@ -74,6 +127,151 @@ section {
   border-radius: 10px;
   box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
   padding: 12px;
+}
+.panel-note {
+  margin: 0 0 8px 0;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+.field-help {
+  margin: -2px 0 8px 0;
+  font-size: 11px;
+  color: #475569;
+}
+.panel[data-tab="observability"] {
+  border-left: 4px solid #0ea5e9;
+}
+.panel[data-tab="start"] {
+  border-left: 4px solid #0f172a;
+}
+.panel[data-tab="operations"] {
+  border-left: 4px solid #22c55e;
+}
+.panel[data-tab="tuning"] {
+  border-left: 4px solid #f59e0b;
+}
+.panel[data-tab="workspace"] {
+  border-left: 4px solid #6366f1;
+}
+.panel[data-tab="promptstudio"] {
+  border-left: 4px solid #db2777;
+}
+.panel[data-tab="raw"] {
+  border-left: 4px solid #64748b;
+}
+.panel.is-hidden {
+  display: none;
+}
+.guide {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  margin-bottom: 10px;
+}
+.guide-card {
+  border: 1px solid #dbeafe;
+  border-radius: 10px;
+  background: #eff6ff;
+  padding: 10px;
+}
+.guide-card h3 {
+  margin: 0 0 6px 0;
+  font-size: 14px;
+}
+.guide-card p {
+  margin: 0 0 8px 0;
+  font-size: 12px;
+  color: #1e3a8a;
+}
+.wizard-shell {
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  background: #f8fbff;
+  padding: 10px;
+  margin: 8px 0 10px 0;
+}
+.wizard-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wizard-head h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.wizard-text {
+  margin: 6px 0;
+  font-size: 12px;
+  color: #1e293b;
+  line-height: 1.35;
+}
+.wizard-danger {
+  color: #7f1d1d;
+}
+.wizard-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.flow-map {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 8px 0 12px 0;
+}
+.flow-node {
+  border-radius: 999px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  font-size: 12px;
+}
+.flow-node.flow-start { background: #e2e8f0; color: #0f172a; }
+.flow-node.flow-observe { background: #dbeafe; color: #1e3a8a; }
+.flow-node.flow-operate { background: #dcfce7; color: #166534; }
+.flow-node.flow-workspace { background: #ede9fe; color: #5b21b6; }
+.flow-node.flow-tune { background: #fef3c7; color: #92400e; }
+.flow-node.flow-verify { background: #fee2e2; color: #991b1b; }
+.flow-node.is-active {
+  outline: 2px solid #0ea5e9;
+  outline-offset: 1px;
+}
+.flow-arrow {
+  color: #64748b;
+  font-size: 12px;
+  user-select: none;
+}
+.prompt-files-list {
+  margin-top: 8px;
+  border: 1px solid #fbcfe8;
+  border-radius: 8px;
+  background: #fff1f2;
+  max-height: 220px;
+  overflow: auto;
+  padding: 6px;
+}
+.prompt-file-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin: 4px 0;
+  background: #ffe4e6;
+  color: #9f1239;
+  border: 1px solid #fda4af;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 12px;
+  font-family: "JetBrains Mono", "Consolas", monospace;
+}
+.prompt-file-item.is-active {
+  background: #be185d;
+  color: #fff1f2;
+  border-color: #831843;
+}
+.jump-btn {
+  background: #2563eb;
+  color: #eff6ff;
 }
 h2 {
   display: flex;

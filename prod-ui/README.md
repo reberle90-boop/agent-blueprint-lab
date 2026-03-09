@@ -5,9 +5,15 @@ Web UI for:
 - health classification panel (infra saturation vs session contention)
 - live session lock + event queue visibility
 - correlation trace view for recent actions/tasks
+- tabbed layout (`Observability`, `Operations`, `Parameterization`, `Workspace`, `Raw/Debug`)
+- `Start Here` landing tab with quick actions and beginner guide
 - process flow visibility (intake -> triage -> build -> verify -> archivist -> publish)
 - control actions (send agent task, seed usecases, run replay, repo status)
 - file management (list/read/write within repo root)
+- prompt studio (discover/edit agent prompt and role files under OpenClaw home)
+- prompt hub mode: central prompt source in repo (`agent-blueprint-lab/prompt-hub`) with sync to OpenClaw runtime workspaces
+- live agent activity panel (running tasks, session tail, lock visibility)
+- beginner-friendly panel notes and field hints/tooltips
 - governance controls (pause dispatch, manual approval, approve/reject queued actions)
 - prompt transparency (event-message preview before dispatch)
 - correlation IDs propagate from UI actions to replay runner reports (`--correlation-id`)
@@ -132,3 +138,15 @@ python3 -m pytest --cov=. --cov-report=term-missing
 - Optional API protection:
   - start with `PROD_UI_API_TOKEN=<secret> python3 server.py`
   - then enter the same token in the UI `API token` field.
+
+## Prompt Hub (Central Source of Truth)
+
+- Canonical agent prompt files are managed in:
+  - `/home/richard/gb10-llm-stack/agent-blueprint-lab/prompt-hub/<agent>/...`
+- Runtime execution reads workspace files under:
+  - `~/.openclaw-<profile>/workspace-<agent>/...`
+- Prompt Studio supports:
+  - `Seed Agent From Runtime` (bootstrap hub from existing runtime files)
+  - `Sync Agent To Runtime`
+  - `Sync All Agents`
+  - per-agent snapshots (create/restore)
